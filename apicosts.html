@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LeadRadar — Kostenrechner</title>
+<style>
+  :root{
+    --ink:#0C0C0A; --lime:#C8F135; --paper:#F7F7F4; --card:#FFFFFF;
+    --line:#E3E3DD; --muted:#6B6B64; --accent:#0D9488; --warn:#B45309;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    line-height:1.5;padding:24px 16px}
+  .wrap{max-width:960px;margin:0 auto}
+  h1{font-size:26px;margin:0 0 4px;letter-spacing:-.02em}
+  h2{font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);
+    margin:28px 0 10px;font-weight:700}
+  .sub{color:var(--muted);font-size:13px;margin:0 0 18px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;
+    padding:16px 18px;margin-bottom:14px}
+  .banner{background:#FFF8E6;border:1px solid #F0D98A;color:var(--warn);
+    border-radius:12px;padding:10px 14px;font-size:12.5px;margin-bottom:20px}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+  th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:700}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+  input[type=number]{width:92px;padding:5px 7px;border:1px solid var(--line);border-radius:7px;
+    font-size:13px;text-align:right;font-variant-numeric:tabular-nums;background:#FCFCFA}
+  input[type=number]:focus{outline:none;border-color:var(--accent);background:#fff}
+  select{padding:7px 10px;border:1px solid var(--line);border-radius:8px;font-size:14px;background:#fff}
+  .out{font-weight:700;font-variant-numeric:tabular-nums}
+  .eur{color:var(--muted);font-size:12.5px}
+  .big{font-size:15px}
+  .row-strong td{background:#F3FBE8}
+  .hint{font-size:11.5px;color:var(--muted)}
+  .lime-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--lime);margin-right:6px;vertical-align:middle}
+  .total{display:flex;justify-content:space-between;align-items:baseline;
+    background:var(--ink);color:#fff;border-radius:12px;padding:14px 18px;margin-top:12px}
+  .total .big{font-size:22px;color:var(--lime)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px 22px}
+  @media(max-width:640px){.grid2{grid-template-columns:1fr}input[type=number]{width:78px}}
+  label.inl{display:flex;justify-content:space-between;align-items:center;gap:10px;
+    padding:6px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+  .foot{color:var(--muted);font-size:11.5px;margin-top:26px;border-top:1px solid var(--line);padding-top:14px}
+  code{background:#EFEFEA;padding:1px 5px;border-radius:4px;font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>LeadRadar · Kostenrechner</h1>
+  <p class="sub">API-Kosten pro Recherche-Schritt, pro Lead-Typ und hochgerechnet. Alle Felder editierbar — alles rechnet live.</p>
+
+  <div class="banner">
+    <b>Preise prüfen.</b> Die Modell-Tarife schwanken je nach Quelle und Datum. Der Wert für <b>Gemini Flash 3.7</b> ist ein Schätzwert — trag deinen echten Tarif ein. Grounding ist innerhalb des Google-Freikontingents oft <b>0</b>. Stand der Defaults: Dezember 2026.
+  </div>
+
+  <!-- ============ MODELLE ============ -->
+  <h2>1 · Modell wählen &amp; vergleichen</h2>
+  <div class="card">
+    <div style="margin-bottom:12px">
+      <span class="lime-dot"></span><b>Aktives Modell:</b>
+      <select id="modelSel"></select>
+    </div>
+    <table id="modelTable">
+      <thead><tr>
+        <th>Modell</th>
+        <th class="num">Input $/1 Mio.</th>
+        <th class="num">Output $/1 Mio.</th>
+      </tr></thead>
+      <tbody></tbody>
+    </table>
+    <p class="hint" style="margin-top:8px">Preise je 1 Mio. Token. Du kannst jeden Wert überschreiben; das aktive Modell oben steuert alle Gemini-Kosten unten.</p>
+  </div>
+
+  <!-- ============ WEITERE PREISE ============ -->
+  <h2>2 · Weitere Preise</h2>
+  <div class="card grid2" id="priceBox"></div>
+
+  <!-- ============ TOKEN & MENGEN ============ -->
+  <h2>3 · Token je Gemini-Call &amp; Mengen</h2>
+  <div class="card">
+    <table id="tokenTable">
+      <thead><tr>
+        <th>Call-Typ</th><th class="num">Input-Token</th><th class="num">Output-Token</th><th class="num">$/Call (aktiv)</th>
+      </tr></thead>
+      <tbody></tbody>
+    </table>
+    <div class="grid2" id="mengenBox" style="margin-top:14px"></div>
+  </div>
+
+  <!-- ============ SCHRITTE ============ -->
+  <h2>4 · Kosten je Schritt</h2>
+  <div class="card"><table id="stepTable">
+    <thead><tr><th>Schritt</th><th>Was passiert</th><th class="num">$</th><th class="num">€</th></tr></thead>
+    <tbody></tbody>
+  </table></div>
+
+  <!-- ============ EINHEITEN ============ -->
+  <h2>5 · Kosten je Einheit</h2>
+  <div class="card"><table id="unitTable">
+    <thead><tr><th>Einheit</th><th class="num">$</th><th class="num">€</th></tr></thead>
+    <tbody></tbody>
+  </table></div>
+
+  <!-- ============ HOCHRECHNUNG ============ -->
+  <h2>6 · Hochrechnung · ein Liefer-Batch</h2>
+  <div class="card">
+    <div class="grid2" id="projBox"></div>
+    <table id="projTable" style="margin-top:14px">
+      <thead><tr><th>Position</th><th class="num">Menge</th><th class="num">$</th><th class="num">€</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <div class="total">
+      <span>Gesamt Batch &nbsp;·&nbsp; <span class="hint" style="color:#bbb">je Lead: <span id="perLead"></span></span></span>
+      <span><span class="big" id="projTotalUsd"></span> &nbsp;<span style="color:#999" id="projTotalEur"></span></span>
+    </div>
+  </div>
+
+  <div class="foot">
+    Quellen (Dez 2026, vor Nutzung prüfen): ai.google.dev/pricing · developers.google.com/maps/billing-and-pricing · Jina 20&nbsp;$/10.000 · MyEmailVerifier 11&nbsp;$/10.000.<br>
+    Zum Anpassen für GitHub: das <code>CONFIG</code>-Objekt ganz oben im &lt;script&gt; enthält alle Startwerte.
+  </div>
+</div>
+
+<script>
+/* ======================================================================
+   CONFIG — hier alles anpassen (wird beim Laden in die Felder geschrieben).
+   Preise in $ je 1 Mio. Token (Modelle) bzw. $ je Call (Rest).
+   ====================================================================== */
+const CONFIG = {
+  activeModel: "flash37",
+  models: [
+    { id:"flash37",  name:"Gemini Flash 3.7 (aktuell genutzt · Schätzung, bitte prüfen)", in:0.50, out:3.00 },
+    { id:"flashlite35", name:"Gemini 3.5 Flash-Lite", in:0.30, out:2.50 },
+    { id:"flash38",  name:"Gemini 3.8 Flash",      in:0.75, out:3.75 },
+    { id:"pro31",    name:"Gemini 3.1 Pro (<=200k)", in:2.00, out:12.00 },
+    { id:"flash25",  name:"Gemini 2.5 Flash (alt)", in:0.30, out:2.50 },
+  ],
+  prices: {
+    grounding: { label:"Grounding Google-Suche ($/Call)", val:0.035, step:0.001,
+                 hint:"Im Freikontingent oft 0 (ältere Flash: ~1500/Tag gratis)" },
+    jina:      { label:"Jina Reader ($/Call)", val:0.002, step:0.0001, hint:"20 $ / 10.000" },
+    mev:       { label:"MyEmailVerifier ($/Call)", val:0.0011, step:0.0001, hint:"11 $ / 10.000" },
+    places:    { label:"Places Text Search ($/Call, ≤20)", val:0.032, step:0.001, hint:"Text Search Pro; erste 5000/Mon. gratis" },
+    fx:        { label:"USD → EUR Kurs", val:0.92, step:0.01, hint:"ca.-Kurs" },
+  },
+  tokens: {
+    prescreen: { label:"Vorqualifikation (Stufe 1)", in:2200, out:120 },
+    dossier:   { label:"Dossier (Tiefenrecherche)", in:11000, out:3000 },
+    web:       { label:"Web-Recherche (grounded)", in:1500, out:1500 },
+    outreach:  { label:"Akquise-Texte (Mail + Follow-ups)", in:5000, out:2500 },
+  },
+  mengen: {
+    jcrawl: { label:"Jina-Reads je Website-Crawl", val:6 },
+    jpre:   { label:"Jina-Reads je Vorqualifikation", val:1 },
+    mevn:   { label:"MEV-Checks je Lead (GF+info+Muster)", val:3 },
+    ptref:  { label:"Places-Treffer je Request", val:20 },
+  },
+  proj: {
+    nLeads: { label:"Gelieferte Leads im Batch", val:100 },
+    pWeb:   { label:"Anteil mit Web-Recherche (Fit≥7) %", val:50 },
+    auss:   { label:"Aussortierte Firmen je geliefertem Lead", val:1.5, step:0.1 },
+  }
+};
+
+/* ---------- State ---------- */
+const S = JSON.parse(JSON.stringify(CONFIG));
+
+/* ---------- Helpers ---------- */
+const $ = s => document.querySelector(s);
+const usd = n => "$"+n.toLocaleString("de-DE",{minimumFractionDigits:4,maximumFractionDigits:4});
+const usd2= n => "$"+n.toLocaleString("de-DE",{minimumFractionDigits:2,maximumFractionDigits:2});
+const eur = n => n.toLocaleString("de-DE",{minimumFractionDigits:4,maximumFractionDigits:4})+" €";
+const eur2= n => n.toLocaleString("de-DE",{minimumFractionDigits:2,maximumFractionDigits:2})+" €";
+const num = (v,d=0)=>{const x=parseFloat(String(v).replace(",","."));return isNaN(x)?d:x;};
+
+function activeModel(){ return S.models.find(m=>m.id===S.activeModel) || S.models[0]; }
+function gem(tok){ const m=activeModel(); return (tok.in*m.in + tok.out*m.out)/1e6; }
+function fx(){ return S.prices.fx.val; }
+
+/* ---------- Build inputs ---------- */
+function buildModels(){
+  const sel=$("#modelSel"); sel.innerHTML="";
+  S.models.forEach(m=>{ const o=document.createElement("option"); o.value=m.id; o.textContent=m.name; sel.appendChild(o); });
+  sel.value=S.activeModel;
+  sel.onchange=()=>{ S.activeModel=sel.value; recalc(); };
+  const tb=$("#modelTable tbody"); tb.innerHTML="";
+  S.models.forEach(m=>{
+    const tr=document.createElement("tr");
+    tr.innerHTML=`<td>${m.name}</td>
+      <td class="num"><input type="number" step="0.01" value="${m.in}" data-m="${m.id}" data-k="in"></td>
+      <td class="num"><input type="number" step="0.01" value="${m.out}" data-m="${m.id}" data-k="out"></td>`;
+    tb.appendChild(tr);
+  });
+  tb.querySelectorAll("input").forEach(inp=>inp.oninput=()=>{
+    const m=S.models.find(x=>x.id===inp.dataset.m); m[inp.dataset.k]=num(inp.value); recalc();
+  });
+}
+function buildPrices(){
+  const box=$("#priceBox"); box.innerHTML="";
+  Object.entries(S.prices).forEach(([k,p])=>{
+    const l=document.createElement("label"); l.className="inl";
+    l.innerHTML=`<span>${p.label}<br><span class="hint">${p.hint||""}</span></span>
+      <input type="number" step="${p.step||0.001}" value="${p.val}" data-p="${k}">`;
+    box.appendChild(l);
+    l.querySelector("input").oninput=e=>{ S.prices[k].val=num(e.target.value); recalc(); };
+  });
+}
+function buildTokens(){
+  const tb=$("#tokenTable tbody"); tb.innerHTML="";
+  Object.entries(S.tokens).forEach(([k,t])=>{
+    const tr=document.createElement("tr");
+    tr.innerHTML=`<td>${t.label}</td>
+      <td class="num"><input type="number" step="100" value="${t.in}" data-t="${k}" data-k="in"></td>
+      <td class="num"><input type="number" step="100" value="${t.out}" data-t="${k}" data-k="out"></td>
+      <td class="num out" id="tok_${k}"></td>`;
+    tb.appendChild(tr);
+  });
+  tb.querySelectorAll("input").forEach(inp=>inp.oninput=()=>{
+    S.tokens[inp.dataset.t][inp.dataset.k]=num(inp.value); recalc();
+  });
+  const mb=$("#mengenBox"); mb.innerHTML="";
+  Object.entries(S.mengen).forEach(([k,m])=>{
+    const l=document.createElement("label"); l.className="inl";
+    l.innerHTML=`<span>${m.label}</span><input type="number" step="1" value="${m.val}" data-g="${k}">`;
+    mb.appendChild(l);
+    l.querySelector("input").oninput=e=>{ S.mengen[k].val=num(e.target.value); recalc(); };
+  });
+}
+function buildProj(){
+  const box=$("#projBox"); box.innerHTML="";
+  Object.entries(S.proj).forEach(([k,p])=>{
+    const l=document.createElement("label"); l.className="inl";
+    l.innerHTML=`<span>${p.label}</span><input type="number" step="${p.step||1}" value="${p.val}" data-pr="${k}">`;
+    box.appendChild(l);
+    l.querySelector("input").oninput=e=>{ S.proj[k].val=num(e.target.value); recalc(); };
+  });
+}
+
+/* ---------- Calc & render ---------- */
+function recalc(){
+  const P=S.prices, M=S.mengen;
+  // Gemini $/call (aktives Modell)
+  const gPre=gem(S.tokens.prescreen), gDos=gem(S.tokens.dossier),
+        gWeb=gem(S.tokens.web), gOut=gem(S.tokens.outreach);
+  $("#tok_prescreen").textContent=usd(gPre);
+  $("#tok_dossier").textContent=usd(gDos);
+  $("#tok_web").textContent=usd(gWeb);
+  $("#tok_outreach").textContent=usd(gOut);
+
+  // Schritte
+  const step={
+    vorqual: M.jpre.val*P.jina.val + gPre,
+    crawl:   M.jcrawl.val*P.jina.val,
+    dossier: gDos,
+    web:     gWeb + P.grounding.val,
+    texte:   gOut,
+    verify:  M.mevn.val*P.mev.val,
+    placesReq: P.places.val,
+    placesFirma: P.places.val/(M.ptref.val||1),
+  };
+  const stepMeta=[
+    ["Vorqualifikation (Stufe 1)","1 Jina + 1 Gemini-Urteil","vorqual"],
+    ["Website-Crawl","Homepage + bis zu 7 Unterseiten (Jina)","crawl"],
+    ["Dossier (Tiefenrecherche)","1 Gemini-Call, großer Prompt","dossier"],
+    ["Web-Recherche (grounded)","1 Gemini + Google-Suche (nur Fit≥7)","web"],
+    ["Akquise-Texte","1 Gemini (Mail + 3 Follow-ups)","texte"],
+    ["Adress-Verifizierung","MEV: GF + info@ + Muster","verify"],
+    ["Places je Request","1 Text-Search-Call (≤20)","placesReq"],
+    ["Places je gefundene Firma","Request / Treffer","placesFirma"],
+  ];
+  const st=$("#stepTable tbody"); st.innerHTML="";
+  stepMeta.forEach(([a,b,k])=>{
+    const tr=document.createElement("tr");
+    tr.innerHTML=`<td><b>${a}</b></td><td class="hint">${b}</td>
+      <td class="num out">${usd(step[k])}</td><td class="num eur">${eur(step[k]*fx())}</td>`;
+    st.appendChild(tr);
+  });
+
+  // Einheiten
+  const u={};
+  u.mitWeb = step.vorqual+step.crawl+step.dossier+step.web+step.texte+step.verify;
+  u.ohneWeb= step.vorqual+step.crawl+step.dossier+step.texte+step.verify;
+  u.grenPre= step.vorqual;
+  u.grenFit= step.vorqual+step.crawl+step.dossier;
+  u.grenAdd= step.crawl+step.dossier+step.texte+step.verify;
+  u.grenTot= u.grenFit+u.grenAdd;
+  u.scanFirma= step.vorqual;
+  u.scanPlaces= step.vorqual+step.placesFirma;
+  const unitMeta=[
+    ["Vorqualifizierter Lead — geliefert, MIT Web-Recherche","mitWeb",true],
+    ["Vorqualifizierter Lead — geliefert, OHNE Web-Recherche (Fit<7)","ohneWeb",false],
+    ["Grenzfall — in Vorqual aussortiert (billig)","grenPre",false],
+    ["Grenzfall — Dossier erstellt, Fit-Schwelle aussortiert","grenFit",false],
+    ["Grenzfall ÜBERNOMMEN — Zusatzkosten Fertigstellung","grenAdd",false],
+    ["Grenzfall ÜBERNOMMEN — Gesamt","grenTot",false],
+    ["Markt-Scan — je Firma (mit Website)","scanFirma",false],
+    ["Markt-Scan — je Firma inkl. Places-Anteil","scanPlaces",false],
+    ["Branchen-Abfrage — je Request (≤20)","placesReq",false],
+    ["Branchen-Abfrage — je gefundene Firma","placesFirma",false],
+  ];
+  const ut=$("#unitTable tbody"); ut.innerHTML="";
+  unitMeta.forEach(([a,k,strong])=>{
+    const v = (k in u)?u[k]:step[k];
+    const tr=document.createElement("tr"); if(strong) tr.className="row-strong";
+    tr.innerHTML=`<td><b>${a}</b></td><td class="num out big">${usd(v)}</td><td class="num eur">${eur(v*fx())}</td>`;
+    ut.appendChild(tr);
+  });
+
+  // Hochrechnung
+  const n=S.proj.nLeads.val, pw=S.proj.pWeb.val/100, au=S.proj.auss.val;
+  const rows=[
+    ["Gelieferte Leads MIT Web-Recherche", n*pw, u.mitWeb],
+    ["Gelieferte Leads OHNE Web-Recherche", n*(1-pw), u.ohneWeb],
+    ["Aussortierte Firmen (günstig, Vorqual)", n*au, u.grenPre],
+    ["Places-Discovery (alle recherchierten Firmen)", n+n*au, step.placesFirma],
+  ];
+  const pt=$("#projTable tbody"); pt.innerHTML=""; let tot=0;
+  rows.forEach(([a,m,c])=>{
+    const cost=m*c; tot+=cost;
+    const tr=document.createElement("tr");
+    tr.innerHTML=`<td>${a}</td><td class="num">${m.toLocaleString("de-DE",{maximumFractionDigits:0})}</td>
+      <td class="num out">${usd2(cost)}</td><td class="num eur">${eur2(cost*fx())}</td>`;
+    pt.appendChild(tr);
+  });
+  $("#projTotalUsd").textContent=usd2(tot);
+  $("#projTotalEur").textContent=eur2(tot*fx());
+  $("#perLead").textContent = n>0 ? usd(tot/n)+" / "+eur(tot/n*fx()) : "—";
+}
+
+buildModels(); buildPrices(); buildTokens(); buildProj(); recalc();
+</script>
+</body>
+</html>
