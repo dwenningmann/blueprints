@@ -72,9 +72,15 @@
       <h2>Modell-Parameter</h2>
 
       <div class="ctrl">
-        <div class="row"><label>Grundpreis pro Monat</label><span class="val" id="grundV">490 €</span></div>
-        <input type="range" id="grund" min="0" max="1500" step="10" value="490">
-        <div class="hint">Niedrig genug, um unter der 500er-Marke durchgewunken zu werden.</div>
+        <div class="row"><label>Grundpreis pro Monat</label><span class="val" id="grundV">690 €</span></div>
+        <input type="range" id="grund" min="0" max="1500" step="10" value="690">
+        <div class="hint">In der Zone, die ein Geschäftsführer ohne Budget-Runde freigibt; die Erfolgsbeteiligung trägt ihn.</div>
+      </div>
+
+      <div class="ctrl">
+        <div class="row"><label>Einrichtung (einmalig)</label><span class="val" id="setupV">990 €</span></div>
+        <input type="range" id="setup" min="0" max="3000" step="50" value="990">
+        <div class="hint">Eigener psychologischer Topf, bringt früh Liquidität und filtert Verbindlichkeit. Als Closing-Zuckerl erlassbar.</div>
       </div>
 
       <div class="ctrl">
@@ -84,8 +90,8 @@
       </div>
 
       <div class="ctrl">
-        <div class="row"><label>Attributionsfenster (Monate)</label><span class="val" id="attV">3</span></div>
-        <input type="range" id="att" min="1" max="12" step="1" value="3">
+        <div class="row"><label>Attributionsfenster (Monate)</label><span class="val" id="attV">9</span></div>
+        <input type="range" id="att" min="1" max="12" step="1" value="9">
         <div class="hint">So lange nach Lieferung löst ein Abschluss aus dem Lead die Gebühr aus.</div>
       </div>
 
@@ -153,7 +159,7 @@
     <div class="retainer">
       <div>
         <div style="font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--mut);">Empfohlener Retainer ab Monat 3–6 (Eigen-Schnitt, komplett fix)</div>
-        <div class="note" style="margin-top:4px;">= der monatliche Durchschnitt, den der Kunde ohnehin zahlt — ab Wechsel fest, ohne Erfolgsgebühr. Laufzeit startet neu.</div>
+        <div class="note" style="margin-top:4px;">= der monatliche Durchschnitt, den der Kunde ohnehin zahlt — ab Wechsel fest, ohne Erfolgsgebühr. Laufzeit startet neu. Zweite Tür ohne Bindung: fester Flat-Retainer 2.490 €/Monat, monatlich kündbar.</div>
       </div>
       <div class="big" id="rRetainer">–</div>
     </div>
@@ -183,11 +189,12 @@
   const eur = n => Math.round(n).toLocaleString('de-DE') + ' €';
   const eur0 = n => Math.round(n).toLocaleString('de-DE');
 
-  const ids = ['grund','lauf','att','f1','f2','f3','n1','n2','n3','api','zeit','satz','kunden'];
+  const ids = ['grund','setup','lauf','att','f1','f2','f3','n1','n2','n3','api','zeit','satz','kunden'];
   ids.forEach(id => $(id).addEventListener('input', render));
 
   function render(){
     const grund = +$('grund').value, lauf = +$('lauf').value, att = +$('att').value;
+    const setup = +$('setup').value;
     const f1 = +$('f1').value, f2 = +$('f2').value, f3 = +$('f3').value;
     const n1 = +$('n1').value, n2 = +$('n2').value, n3 = +$('n3').value;
     const api = +$('api').value, zeit = +$('zeit').value, satz = +$('satz').value;
@@ -195,6 +202,7 @@
 
     // Slider-Labels
     $('grundV').textContent = eur(grund);
+    $('setupV').textContent = eur(setup);
     $('laufV').textContent = lauf;
     $('attV').textContent = att;
     $('f1V').textContent = eur(f1);
@@ -219,7 +227,7 @@
     const retainer = Math.round((gesamt / Math.max(1,lauf)) / 10) * 10;
 
     $('rGesamt').textContent = eur(gesamt);
-    $('rSplit').textContent = eur0(grundJahr) + ' Grund + ' + eur0(erfolg) + ' Erfolg';
+    $('rSplit').textContent = eur0(grundJahr) + ' Grund + ' + eur0(erfolg) + ' Erfolg · + ' + eur0(setup) + ' Einrichtung einmalig';
     $('rGrund').textContent = eur(grundJahr);
     $('rGrundM').textContent = eur0(grund) + ' €/Monat × ' + lauf;
     $('rErfolg').textContent = eur(erfolg);
