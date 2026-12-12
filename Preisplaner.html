@@ -172,6 +172,18 @@
       <div class="row"><label>Anzahl Kunden</label><span class="val" id="kundenV">10</span></div>
       <input type="range" id="kunden" min="1" max="80" step="1" value="10">
     </div>
+
+    <div class="retainer" style="margin-top:2px; margin-bottom:16px;">
+      <div>
+        <div style="font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--mut);">Unser MRR · monatlich wiederkehrend, brutto</div>
+        <div class="note" style="margin-top:4px;">Grundpreis × Kunden, inkl. 19 % USt. Erfolgsvergütungen und einmalige Einrichtung kommen variabel obendrauf.</div>
+      </div>
+      <div style="text-align:right;">
+        <div class="big" id="mrrBrutto">–</div>
+        <div class="note" id="mrrNetto" style="margin-top:2px;">– netto</div>
+      </div>
+    </div>
+
     <div class="kpis">
       <div class="kpi"><div class="k">Umsatz / Jahr</div><div class="v lime" id="bUmsatz">–</div></div>
       <div class="kpi"><div class="k">Deckungsbeitrag / Jahr</div><div class="v good" id="bDb">–</div></div>
@@ -235,6 +247,12 @@
     $('rDb').textContent = eur(db);
     $('rMarge').textContent = 'Marge ' + Math.round(margePct) + ' %';
     $('rRetainer').textContent = eur(retainer) + ' /Mon';
+
+    // MRR (nur wiederkehrender Grundpreis; Erfolg ist variabel, zählt nicht zum MRR)
+    const mrrNet = grund * kunden;
+    const mrrBr = mrrNet * 1.19;
+    $('mrrBrutto').textContent = eur(mrrBr) + ' /Mon';
+    $('mrrNetto').textContent = eur(mrrNet) + ' netto';
 
     // Hochrechnung
     const bUms = gesamt * kunden;
