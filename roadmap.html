@@ -167,49 +167,75 @@
       </div>
     </section>
 
-    <!-- Interactive Client & Cashflow Simulator -->
+    <!-- Umsatz-Engine (Pricing-Simulator) -->
     <section class="glass-card rounded-3xl p-6 sm:p-8 space-y-6">
-      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <span class="text-xs font-bold tracking-widest uppercase text-gold-400">Interaktiver Skalierungs-Simulator</span>
-          <h3 class="text-2xl font-bold text-white mt-1">Aktive Kunden vs. Freigeschaltetes Leben</h3>
-          <p class="text-slate-400 text-sm">Bewege die Regler: Kundenzahl und durchschnittlicher wiederkehrender Umsatz pro Kunde (Einstieg 690 € → Retainer 2.490 €). Setup (990 € einmalig) und Erfolgsbeteiligung kommen variabel obendrauf.</p>
+      <div>
+        <span class="text-xs font-bold tracking-widest uppercase text-gold-400">Umsatz-Engine</span>
+        <h3 class="text-2xl font-bold text-white mt-1">Was dein Kundenbestand wirklich einspielt</h3>
+        <p class="text-slate-400 text-sm">Drei Regler, die du kennst. Alles andere rechnet sich live aus dem echten Preismodell.</p>
+      </div>
+
+      <!-- Regler (kompakt, 3 Stück) -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <div class="space-y-2">
+          <div class="flex justify-between items-baseline">
+            <label class="text-xs font-semibold uppercase text-slate-400 tracking-wider">Aktive Kunden</label>
+            <span class="text-gold-400 font-bold text-lg" id="valKunden">8</span>
+          </div>
+          <input type="range" id="sKunden" min="1" max="40" value="8" step="1" class="w-full h-2.5 bg-dark-850 rounded-lg appearance-none cursor-pointer slider-thumb border border-slate-800">
         </div>
-        <div class="flex items-center gap-4 bg-dark-900 px-5 py-3 rounded-2xl border border-slate-800">
-          <div class="text-right">
-            <span class="text-[11px] text-slate-400 uppercase font-semibold block">Monatlicher Umsatz</span>
-            <span class="text-xl font-bold text-gold-400" id="simMrr">9.600 €</span>
+        <div class="space-y-2">
+          <div class="flex justify-between items-baseline">
+            <label class="text-xs font-semibold uppercase text-slate-400 tracking-wider">Anteil im Retainer</label>
+            <span class="text-gold-400 font-bold text-lg" id="valRetainer">50 %</span>
           </div>
-          <div class="h-8 w-px bg-slate-800"></div>
-          <div class="text-right">
-            <span class="text-[11px] text-slate-400 uppercase font-semibold block">Dein Privat-Netto</span>
-            <span class="text-xl font-bold text-emerald-400" id="simNetto">~3.500 €</span>
+          <input type="range" id="sRetainer" min="0" max="100" value="50" step="5" class="w-full h-2.5 bg-dark-850 rounded-lg appearance-none cursor-pointer slider-thumb border border-slate-800">
+          <p class="text-[10px] text-slate-500">Wechsel ab Monat 6 → 2.490 €. Rest bleibt im Einstieg (690 € + Erfolg).</p>
+        </div>
+        <div class="space-y-2">
+          <div class="flex justify-between items-baseline">
+            <label class="text-xs font-semibold uppercase text-slate-400 tracking-wider">Setup je Neukunde</label>
+            <span class="text-gold-400 font-bold text-lg" id="valSetup">990 €</span>
           </div>
+          <input type="range" id="sSetup" min="0" max="3000" value="990" step="50" class="w-full h-2.5 bg-dark-850 rounded-lg appearance-none cursor-pointer slider-thumb border border-slate-800">
+          <p class="text-[10px] text-slate-500">Einmalig beim Start, zählt nicht zum MRR.</p>
         </div>
       </div>
 
-      <!-- Slider Input: Kundenzahl -->
-      <div class="space-y-2">
-        <div class="flex justify-between text-xs font-semibold text-slate-400">
-          <span>1 Kunde (Start)</span>
-          <span class="text-gold-400 font-bold text-base" id="clientCountLabel">8 Aktive Kunden</span>
-          <span>25 Kunden</span>
+      <!-- Erfolg: Annahme, da unbekannt -->
+      <div class="space-y-2 p-4 rounded-2xl bg-dark-900/60 border border-slate-800">
+        <div class="flex justify-between items-baseline">
+          <label class="text-xs font-semibold uppercase text-slate-400 tracking-wider">Ø Erfolg je Einstiegs-Kunde / Monat <span class="text-slate-600 normal-case tracking-normal">(Annahme — kennt ihr noch nicht)</span></label>
+          <span class="text-emerald-400 font-bold text-lg" id="valErfolg">500 €</span>
         </div>
-        <input type="range" id="clientSlider" min="1" max="25" value="8" step="1"
-          class="w-full h-3 bg-dark-850 rounded-lg appearance-none cursor-pointer slider-thumb border border-slate-800">
+        <input type="range" id="sErfolg" min="0" max="2000" value="500" step="50" class="w-full h-2.5 bg-dark-850 rounded-lg appearance-none cursor-pointer slider-thumb border border-slate-800">
+        <p class="text-[10px] text-slate-500">Erfolgsbeteiligung (S 1.000 € · M 2.000 € · L 3.500 € je Abschluss) fällt nur bei Einstiegs-Kunden an — Retainer-Kunden zahlen keine. Variabel, daher getrennt vom MRR ausgewiesen.</p>
       </div>
 
-      <!-- Slider Input: Ø wiederkehrender Umsatz pro Kunde -->
-      <div class="space-y-2">
-        <div class="flex justify-between text-xs font-semibold text-slate-400">
-          <span>690 € (reiner Einstieg)</span>
-          <span class="text-gold-400 font-bold text-base" id="arpuLabel">⌀ 1.200 € / Kunde·m</span>
-          <span>2.490 € (voll im Retainer)</span>
+      <!-- Ergebnis -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="p-4 rounded-2xl bg-dark-900 border border-slate-800">
+          <span class="text-[11px] text-slate-400 font-semibold block">MRR · wiederkehrend</span>
+          <div class="text-xl font-bold text-white mt-1" id="rMrr">12.720 €</div>
+          <span class="text-[10px] text-slate-500 block mt-1" id="rMrrSplit">netto</span>
         </div>
-        <input type="range" id="arpuSlider" min="690" max="2490" value="1200" step="30"
-          class="w-full h-3 bg-dark-850 rounded-lg appearance-none cursor-pointer slider-thumb border border-slate-800">
-        <p class="text-[11px] text-slate-500">Bildet ab, dass Kunden als 690-€-Einstieg starten und erst ab Monat 6 in den Retainer wachsen — der Schnitt liegt dazwischen. Erfolgsbeteiligung (S 1.000 € · M 2.000 € · L 3.500 € je Abschluss) und 990 € Setup je Neukunde sind variabel und nicht Teil des MRR.</p>
+        <div class="p-4 rounded-2xl bg-dark-900 border border-slate-800">
+          <span class="text-[11px] text-slate-400 font-semibold block">+ Erfolg / Monat</span>
+          <div class="text-xl font-bold text-emerald-400 mt-1" id="rErfolg">2.000 €</div>
+          <span class="text-[10px] text-slate-500 block mt-1">Annahme · variabel</span>
+        </div>
+        <div class="p-4 rounded-2xl bg-dark-900 border border-gold-500/30 bg-gradient-to-b from-dark-900 to-gold-950/20">
+          <span class="text-[11px] text-gold-400 font-bold block">= Gesamt / Monat brutto</span>
+          <div class="text-xl font-bold text-gold-300 mt-1" id="rGesamt">17.517 €</div>
+          <span class="text-[10px] text-slate-500 block mt-1" id="rGesamtNet">14.720 € netto · inkl. 19% USt</span>
+        </div>
+        <div class="p-4 rounded-2xl bg-dark-900 border border-slate-800">
+          <span class="text-[11px] text-slate-400 font-semibold block">Dein Privat-Netto</span>
+          <div class="text-xl font-bold text-emerald-400 mt-1" id="rPrivat">~4.400 €</div>
+          <span class="text-[10px] text-slate-500 block mt-1">grobe Schätzung</span>
+        </div>
       </div>
+      <p class="text-[11px] text-slate-500 -mt-2">Einmalig beim Aufbau dieses Bestands: <span class="text-slate-300 font-semibold" id="rSetup">7.920 €</span> Setup-Gebühren (nicht wiederkehrend).</p>
 
       <!-- Unlocked Dynamic State Box -->
       <div id="simUnlockedCard" class="p-5 rounded-2xl bg-dark-900/80 border border-gold-500/30 transition-all duration-300">
@@ -636,35 +662,56 @@
   </div>
 
   <script>
-    // --- 1. Client Scaling Simulator Logic ---
-    const clientSlider = document.getElementById('clientSlider');
-    const arpuSlider = document.getElementById('arpuSlider');
-    const arpuLabel = document.getElementById('arpuLabel');
-    const clientCountLabel = document.getElementById('clientCountLabel');
-    const simMrr = document.getElementById('simMrr');
-    const simNetto = document.getElementById('simNetto');
+    // --- 1. Umsatz-Engine (Pricing-Simulator) ---
+    const BASE = 690, RETAINER = 2490, UST = 1.19;
+    const sKunden = document.getElementById('sKunden');
+    const sRetainer = document.getElementById('sRetainer');
+    const sSetup = document.getElementById('sSetup');
+    const sErfolg = document.getElementById('sErfolg');
     const simStageTitle = document.getElementById('simStageTitle');
     const simStageDescription = document.getElementById('simStageDescription');
+    const eur = n => `${Math.round(n).toLocaleString('de-DE')} €`;
 
     const STAGES = [
       { min:1, max:3, title:"Phase 1: Fundament & Hardware", desc:"2x MacBooks Pro & Flagship iPhones sofort voll abgesetzt. Alltags-Autopilot mit HelloFresh gestartet.", nettoFactor:0.35 },
       { min:4, max:7, title:"Phase 2: Headquarters & Haushalts-Autopilot", desc:"Eigenes Büro in Stuttgart gemietet. Variables Haushaltskonto für sie (3.000 €/m). Zugehfrau & Gärtner entlasten den Alltag vollständig.", nettoFactor:0.30 },
       { min:8, max:11, title:"Phase 3: Mobilität, 50% Teilzeit für sie & US-Traum", desc:"Arbeitszeitreduktion für sie auf 50%. BMW X5 PHEV (0,5% Regel) vor der Tür. Amex Meilen-Engine finanziert Flüge in der Business Class.", nettoFactor:0.28 },
       { min:12, max:15, title:"Phase 4: Volle Souveränität, Dutton Ranch & Home-Spa", desc:"Anstellung von ihr in eigener Agentur. Montana Roadtrip (Chief Joseph Ranch). Private Gartensauna & Eisbad zu Hause installiert.", nettoFactor:0.26 },
-      { min:16, max:25, title:"Phase 5: Chalkidiki Sanctuary & Die Ruhestandsmillion", desc:"Sie ist 100% Privatière. Eigenes Haus mit privatem Pool auf Sithonia/Chalkidiki. Depotbasis generiert dauerhaft passive 4% Entnahmen.", nettoFactor:0.24 }
+      { min:16, max:99, title:"Phase 5: Chalkidiki Sanctuary & Die Ruhestandsmillion", desc:"Sie ist 100% Privatière. Eigenes Haus mit privatem Pool auf Sithonia/Chalkidiki. Depotbasis generiert dauerhaft passive 4% Entnahmen.", nettoFactor:0.24 }
     ];
 
     function updateSimulator() {
-      const count = parseInt(clientSlider.value);
-      const arpu = parseInt(arpuSlider.value);
-      const mrr = count * arpu;
-      clientCountLabel.innerText = `${count} Aktive Kunden`;
-      arpuLabel.innerText = `⌀ ${arpu.toLocaleString('de-DE')} € / Kunde·m`;
-      simMrr.innerText = `${mrr.toLocaleString('de-DE')} €`;
+      const count = parseInt(sKunden.value);
+      const retPct = parseInt(sRetainer.value) / 100;
+      const setup = parseInt(sSetup.value);
+      const erfolg = parseInt(sErfolg.value);
+
+      const retKunden = Math.round(count * retPct);
+      const einstKunden = count - retKunden;
+
+      const mrr = retKunden * RETAINER + einstKunden * BASE;   // wiederkehrend, netto
+      const erfolgMon = einstKunden * erfolg;                  // nur Einstiegs-Kunden, variabel
+      const gesamtNet = mrr + erfolgMon;
+      const gesamtBrutto = gesamtNet * UST;
+      const setupTotal = count * setup;
+
+      // Regler-Labels
+      document.getElementById('valKunden').innerText = count;
+      document.getElementById('valRetainer').innerText = `${Math.round(retPct*100)} %`;
+      document.getElementById('valSetup').innerText = eur(setup);
+      document.getElementById('valErfolg').innerText = eur(erfolg);
+
+      // Ergebnis
+      document.getElementById('rMrr').innerText = eur(mrr);
+      document.getElementById('rMrrSplit').innerText = `${retKunden}× Retainer + ${einstKunden}× Einstieg`;
+      document.getElementById('rErfolg').innerText = eur(erfolgMon);
+      document.getElementById('rGesamt').innerText = eur(gesamtBrutto);
+      document.getElementById('rGesamtNet').innerText = `${eur(gesamtNet)} netto · inkl. 19% USt`;
+      document.getElementById('rSetup').innerText = eur(setupTotal);
 
       const stage = STAGES.find(s => count >= s.min && count <= s.max) || STAGES[STAGES.length - 1];
-      const estNetto = Math.round(mrr * stage.nettoFactor + (count >= 10 ? 1500 : 800));
-      simNetto.innerText = `~${estNetto.toLocaleString('de-DE')} €`;
+      const privat = Math.round(gesamtNet * stage.nettoFactor + (count >= 10 ? 1500 : 800));
+      document.getElementById('rPrivat').innerText = `~${eur(privat)}`;
       simStageTitle.innerText = `${stage.title} (${count} Kunden)`;
       simStageDescription.innerText = stage.desc;
 
@@ -682,8 +729,7 @@
         }
       });
     }
-    clientSlider.addEventListener('input', updateSimulator);
-    arpuSlider.addEventListener('input', updateSimulator);
+    [sKunden, sRetainer, sSetup, sErfolg].forEach(el => el.addEventListener('input', updateSimulator));
 
     // --- 2. Interactive Milestone Checklist (localStorage) ---
     const GOALS = [
